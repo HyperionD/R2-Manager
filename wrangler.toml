@@ -1,0 +1,38 @@
+name = "r2-manager"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+
+# ============================================================
+# R2 存储桶配置
+# 将你的 R2 存储桶添加到 [[r2_buckets]] 列表
+# 使用 `npx wrangler r2 bucket create <name>` 创建存储桶
+# ============================================================
+# [[r2_buckets]]
+# binding = "R2_BUCKET_MAIN"
+# bucket_name = "my-main-bucket"
+#
+# [[r2_buckets]]
+# binding = "R2_BUCKET_IMAGES"
+# bucket_name = "my-images-bucket"
+
+# ============================================================
+# 环境变量 / 机密配置
+# ============================================================
+# 使用 S3 兼容 API 时需要以下变量:
+# 在 Cloudflare Dashboard → R2 → 管理 R2 API 令牌 中创建和获取
+#
+# 本地开发: 复制 .dev.vars.example 为 .dev.vars 并填入真实值
+# 生产部署: 使用 wrangler secret 命令设置:
+#   npx wrangler secret put R2_ACCOUNT_ID
+#   npx wrangler secret put R2_ACCESS_KEY_ID
+#   npx wrangler secret put R2_SECRET_ACCESS_KEY
+# ============================================================
+
+[vars]
+R2_ENDPOINT = ""  # 可选，留空自动构建为 https://{account_id}.r2.cloudflarestorage.com
+
+# ============================================================
+# 开发环境配置
+# ============================================================
+[dev]
+port = 8787

@@ -1,0 +1,18 @@
+# ============================================================
+# R2 Manager — 本地开发环境变量
+# ============================================================
+# 复制此文件为 .dev.vars 并填入你的 R2 API 凭据
+#   cp .dev.vars.example .dev.vars
+#
+# 如何获取这些值:
+# 1. R2_ACCOUNT_ID: Cloudflare Dashboard → 右侧 "账户 ID"
+#    或者: https://dash.cloudflare.com/?to=/:account/workers
+# 2. R2_ACCESS_KEY_ID 和 R2_SECRET_ACCESS_KEY:
+#    Cloudflare Dashboard → R2 → 管理 R2 API 令牌 → 创建 API 令牌
+#    权限选择 "管理员读/写"
+# ============================================================
+
+R2_ACCOUNT_ID=your-account-id-here
+R2_ACCESS_KEY_ID=your-access-key-id-here
+R2_SECRET_ACCESS_KEY=your-secret-access-key-here
+# R2_ENDPOINT=  # 可选，覆盖默认端点

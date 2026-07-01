@@ -1,0 +1,16 @@
+{
+  "name": "r2-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker for managing R2 buckets and files",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "login": "wrangler login",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
