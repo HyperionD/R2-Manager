@@ -352,6 +352,29 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
   .progress-bar{width:100%;height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin:8px 0;display:none}
   .progress-bar.active{display:block}
   .progress-bar .fill{height:100%;background:var(--primary);border-radius:2px;transition:width .3s ease;width:0%}
+  .progress-bar .fill.paused{background:#f59e0b}
+
+  /* 下载进度条 (底部浮动) */
+  .dl-progress{
+    position:fixed;bottom:0;left:0;right:0;z-index:calc(var(--z-toast) - 1);
+    background:var(--surface);border-top:1px solid var(--border);
+    padding:14px 20px;display:none;box-shadow:0 -4px 20px rgba(0,0,0,.08);
+    animation:slideUp .25s ease;
+  }
+  .dl-progress.active{display:block}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .dl-progress .dl-info{display:flex;align-items:center;gap:12px;font-size:13px;margin-bottom:8px}
+  .dl-progress .dl-info .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .dl-progress .dl-info .pct{flex-shrink:0;font-variant-numeric:tabular-nums;color:var(--text-muted);min-width:48px;text-align:right}
+  .dl-progress .dl-info .cancel-btn{
+    width:28px;height:28px;border:none;border-radius:4px;background:transparent;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    color:var(--text-muted);transition:all var(--transition);flex-shrink:0;
+  }
+  .dl-progress .dl-info .cancel-btn:hover{background:var(--danger-light);color:var(--danger)}
+  .dl-progress .progress-bar{height:4px;margin:0}
+  .dl-progress .progress-bar .fill{background:var(--primary)}
+  .dl-progress .progress-bar .fill.done{background:var(--success)}
 
   /* ── Toast ── */
   .toast-container{position:fixed;bottom:20px;right:20px;z-index:var(--z-toast);display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -520,6 +543,17 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
 </div>
 
 <div class="toast-container" id="toastContainer"></div>
+
+<!-- 下载进度条 -->
+<div class="dl-progress" id="dlProgress">
+  <div class="dl-info">
+    <span>⬇</span>
+    <span class="name" id="dlName">下载中...</span>
+    <span class="pct" id="dlPct">0%</span>
+    <button class="cancel-btn" onclick="cancelDownload()" title="取消">✕</button>
+  </div>
+  <div class="progress-bar active"><div class="fill" id="dlFill"></div></div>
+</div>
 
 <script>
 const state={buckets:[],currentBucket:null,currentPrefix:'',files:[],folders:[],viewMode:'list',selectedFiles:[]};
@@ -717,16 +751,59 @@ function refresh(){
   setTimeout(()=>btn.classList.remove('spinning'),1000);
 }
 
+let dlController=null;
+function cancelDownload(){
+  if(dlController){dlController.abort();dlController=null}
+  document.getElementById('dlProgress').classList.remove('active');
+}
+
 async function downloadFile(bucket,key){
+  const name=decodeURIComponent(key).split('/').pop()||'download';
+  const url=\`/api/download?bucket=\${encodeURIComponent(bucket)}&key=\${encodeURIComponent(key)}\`;
+  const bar=document.getElementById('dlProgress');
+  const fill=document.getElementById('dlFill');
+  const pct=document.getElementById('dlPct');
+  const nameEl=document.getElementById('dlName');
+  nameEl.textContent=name;fill.style.width='0%';pct.textContent='0%';
+  fill.className='fill';bar.classList.add('active');
+
+  dlController=new AbortController();
   try{
-    const url=\`/api/download?bucket=\${encodeURIComponent(bucket)}&key=\${encodeURIComponent(key)}\`;
-    const r=await fetch(url);
+    const r=await fetch(url,{signal:dlController.signal});
     if(!r.ok){const d=await r.json().catch(()=>({error:'下载失败'}));throw new Error(d.error||'下载失败')}
-    const blob=await r.blob(),name=decodeURIComponent(key).split('/').pop()||'download';
+    const total=parseInt(r.headers.get('Content-Length')||'0');
+    const reader=r.body.getReader();
+    const chunks=[];
+    let received=0;
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      chunks.push(value);
+      received+=value.length;
+      if(total){
+        const p=Math.round(received/total*100);
+        fill.style.width=p+'%';pct.textContent=p+'%';
+      }else{
+        pct.textContent=formatSize(received);
+      }
+    }
+
+    const blob=new Blob(chunks);
+    if(blob.size===0)throw new Error('文件为空');
+    fill.style.width='100%';pct.textContent='100%';
+    fill.classList.add('done');
+
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
-    document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(a.href);
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    setTimeout(()=>bar.classList.remove('active'),1200);
     toast(\`✅ \${name} 下载完成\`,'success');
-  }catch(e){toast(\`❌ 下载失败: \${e.message}\`,'error')}
+  }catch(e){
+    if(e.name==='AbortError'){bar.classList.remove('active');toast('已取消下载','info');return}
+    bar.classList.remove('active');
+    toast(\`❌ 下载失败: \${e.message}\`,'error');
+  }finally{dlController=null}
 }
 
 async function createFolder(){
@@ -759,15 +836,31 @@ async function startUpload(){
   if(!pendingFiles.length)return;
   const pb=document.getElementById('uploadProgress'),pf=document.getElementById('uploadProgressFill'),btn=document.getElementById('uploadBtn');
   pb.classList.add('active');btn.disabled=true;
-  let done=0,errs=[];
+  let done=0,total=pendingFiles.length,errs=[];
   for(const file of pendingFiles){
     const key=state.currentPrefix+file.name;
     try{
       setStatus(\`上传中: \${file.name}\`,'loading');
-      const fd=new FormData();fd.append('file',file);fd.append('bucket',state.currentBucket);fd.append('key',key);
-      const r=await fetch('/api/upload',{method:'POST',body:fd});
-      if(!r.ok){const d=await r.json().catch(()=>({error:'上传失败'}));throw new Error(d.error||'上传失败')}
-      done++;pf.style.width=Math.round(done/pendingFiles.length*100)+'%';
+      const data=new FormData();data.append('file',file);data.append('bucket',state.currentBucket);data.append('key',key);
+      // 使用 XMLHttpRequest 追踪上传进度
+      await new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.upload.onprogress=e=>{
+          if(e.lengthComputable){
+            const filePct=e.loaded/e.total*.9; // 当前文件占 90%，跨文件进度占 10%
+            const overallPct=Math.round((done/total*100)+(filePct/total*90));
+            pf.style.width=overallPct+'%';
+          }
+        };
+        xhr.onload=()=>{
+          if(xhr.status>=200&&xhr.status<300)resolve();else reject(new Error('上传失败'));
+        };
+        xhr.onerror=()=>reject(new Error('网络错误'));
+        xhr.open('POST','/api/upload');
+        xhr.send(data);
+      });
+      done++;
+      pf.style.width=Math.round(done/total*100)+'%';
       toast(\`✅ \${file.name} 上传成功\`,'success');
     }catch(e){errs.push(\`\${file.name}: \${e.message}\`);toast(\`❌ \${file.name} 上传失败\`,'error')}
   }
