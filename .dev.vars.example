@@ -15,4 +15,7 @@
 R2_ACCOUNT_ID=your-account-id-here
 R2_ACCESS_KEY_ID=your-access-key-id-here
 R2_SECRET_ACCESS_KEY=your-secret-access-key-here
+# 记事密码（可选）：用于加密记事的打开验证
+# 通过 wrangler secret put NOTE_PASSWORD 设置，或在此文件中填入本地开发值
+NOTE_PASSWORD=your-note-password-here
 # R2_ENDPOINT=  # 可选，覆盖默认端点

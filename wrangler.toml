@@ -26,6 +26,7 @@ compatibility_date = "2025-04-01"
 #   npx wrangler secret put R2_ACCOUNT_ID
 #   npx wrangler secret put R2_ACCESS_KEY_ID
 #   npx wrangler secret put R2_SECRET_ACCESS_KEY
+#   npx wrangler secret put NOTE_PASSWORD  # 可选，记事密码
 # ============================================================
 
 [vars]

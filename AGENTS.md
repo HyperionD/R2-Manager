@@ -14,7 +14,7 @@ Cloudflare Worker 应用，用于通过 S3 兼容 API 管理 Cloudflare R2 存�
 - `npm run deploy` — `wrangler deploy` (部署到 Cloudflare)
 - `npm run login` — `wrangler login` (登录 Cloudflare)
 - `npm run tail` — `wrangler tail` (实时日志)
-- 部署前需设置机密: `npx wrangler secret put R2_ACCOUNT_ID` 等
+- 部署前需设置机密: `npx wrangler secret put R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `NOTE_PASSWORD`（可选，记事功能）
 
 ## Architecture
 

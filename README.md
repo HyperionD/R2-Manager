@@ -21,6 +21,8 @@ R2 Manager 是一个部署在 Cloudflare Workers 上的单页应用，让您通�
 - 👁️ **文件预览** — 图片预览、文本/代码文件查看
 - ⊞ **多视图** — 网格视图 / 列表视图，自由切换
 - 📱 **响应式** — 桌面和移动端完美适配
+- 📝 **创建记事** — 创建纯文本记事，支持可选密码保护
+- 🔐 **加密记事** — 受密码保护的记事（.snote），需密码查看
 - 🔒 **安全认证** — AWS SigV4 签名认证，安全访问 R2 S3 API
 
 ## 🖥️ 截图
@@ -98,6 +100,8 @@ npx wrangler login
 # 2. 设置生产环境机密
 npx wrangler secret put R2_ACCOUNT_ID
 npx wrangler secret put R2_ACCESS_KEY_ID
+# （可选）设置记事加密密码
+npx wrangler secret put NOTE_PASSWORD
 npx wrangler secret put R2_SECRET_ACCESS_KEY
 
 # 3. 部署
@@ -117,6 +121,8 @@ npm run deploy
 | `GET` | `/api/files?bucket=X&prefix=Y` | 列出文件/文件夹 |
 | `POST` | `/api/folder` | 新建文件夹 |
 | `POST` | `/api/upload` | 上传文件 (multipart/form-data) |
+| `POST` | `/api/note` | 创建记事（支持可选密码保护） |
+| `GET` | `/api/note?bucket=X&key=Y&password=Z` | 查看记事内容（加密记事需密码） |
 | `GET` | `/api/download?bucket=X&key=Y` | 下载文件 |
 | `DELETE` | `/api/file` | 删除文件 |
 
@@ -126,6 +132,7 @@ npm run deploy
 |------|------|------|
 | `R2_ACCOUNT_ID` | ✅ | Cloudflare 账户 ID |
 | `R2_ACCESS_KEY_ID` | ✅ | R2 API 令牌 Access Key |
+| `NOTE_PASSWORD` | ❌ | 记事加密密码（可选，创建加密记事需先设置） |
 | `R2_SECRET_ACCESS_KEY` | ✅ | R2 API 令牌 Secret Key |
 | `R2_ENDPOINT` | ❌ | 可选，自定义 S3 端点 |
 

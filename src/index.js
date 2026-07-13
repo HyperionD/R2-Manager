@@ -137,7 +137,14 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
   .sidebar-head{
     padding:16px 16px 8px;font-size:11px;font-weight:600;
     text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);
+    display:flex;align-items:center;justify-content:space-between;
   }
+  .sidebar-add{
+    border:none;background:none;color:var(--text-muted);cursor:pointer;
+    padding:2px 4px;border-radius:var(--radius-sm);line-height:1;
+    transition:all var(--transition);
+  }
+  .sidebar-add:hover{color:var(--primary);background:var(--primary-light)}
   .bucket-list{flex:1;overflow-y:auto;padding:4px 8px}
   .bucket-item{
     display:flex;align-items:center;gap:10px;width:100%;
@@ -311,6 +318,18 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
   }
   .modal input[type="text"]:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
   .modal .modal-actions{display:flex;gap:8px;justify-content:flex-end}
+  .modal textarea{
+    width:100%;min-height:160px;padding:9px 12px;border:1px solid var(--border);
+    border-radius:var(--radius-sm);font-size:14px;outline:none;
+    transition:border var(--transition);margin-bottom:12px;
+    font-family:inherit;resize:vertical;line-height:1.6;
+  }
+  .modal textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
+  .modal .checkbox-label{
+    display:flex;align-items:center;gap:8px;font-size:14px;
+    color:var(--text-secondary);margin-bottom:12px;cursor:pointer;user-select:none;
+  }
+  .modal .checkbox-label input[type="checkbox"]{width:16px;height:16px;cursor:pointer}
 
   /* ── Preview modal ── */
   .modal-overlay.preview .modal{max-width:900px;padding:0;overflow:hidden}
@@ -465,7 +484,7 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
 
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-head">存储桶</div>
+    <div class="sidebar-head"><span>存储桶</span><button class="sidebar-add" onclick="openModal('bucketModal')" title="新建存储桶"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
     <div class="bucket-list" id="bucketList">
       <div style="padding:24px 10px;text-align:center;color:var(--text-muted);font-size:13px">
         <div class="spinner"></div><div style="margin-top:8px">加载中...</div>
@@ -504,6 +523,19 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
   </div>
 </div>
 
+<div class="modal-overlay" id="bucketModal">
+  <div class="modal">
+    <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:6px"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>新建存储桶</h2>
+    <p>创建新的 R2 存储桶</p>
+    <input type="text" id="bucketName" placeholder="存储桶名称（3-63 字符，小写字母、数字、连字符）" autofocus
+           onkeydown="if(event.key==='Enter')createBucket()">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('bucketModal')">取消</button>
+      <button class="btn btn-primary" onclick="createBucket()">创建</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="uploadModal">
   <div class="modal">
     <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>上传文件</h2>
@@ -521,6 +553,22 @@ const HTML_TEMPLATE = `<!DOCTYPE html>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('uploadModal')">取消</button>
       <button class="btn btn-primary" onclick="startUpload()" id="uploadBtn" disabled>上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- Note Modal -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal">
+    <h2>📝 新建记事</h2>
+    <p>创建纯文本记事</p>
+    <input type="text" id="noteName" placeholder="记事名称" autofocus
+           onkeydown="if(event.key==='Enter')createNote()">
+    <textarea id="noteContent" placeholder="输入记事内容..."></textarea>
+    <label class="checkbox-label"><input type="checkbox" id="noteProtected"> 需要密码打开</label>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('noteModal')">取消</button>
+      <button class="btn btn-primary" onclick="createNote()">创建</button>
     </div>
   </div>
 </div>
@@ -576,6 +624,8 @@ const I={
   emptyFolder:'<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
   emptyBox:'<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  note:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
+  lock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
 };
 
 /* ── 文件类型 → 图标 映射 ── */
@@ -590,6 +640,7 @@ const fileIconMap={
   html:I.code,css:I.code,scss:I.code,less:I.code,
   json:I.data,yaml:I.data,yml:I.data,xml:I.data,
   md:I.doc,txt:I.file,csv:I.data,env:I.file,
+  note:I.note,snote:I.lock,
 };
 
 async function api(path,opts={}){
@@ -684,6 +735,7 @@ function renderContent(){
   let h=\`<div class="breadcrumb">\${bc}</div><div class="toolbar">
     <button class="btn btn-primary btn-sm" onclick="openModal('folderModal')">\${I.folder}新建文件夹</button>
     <button class="btn btn-primary btn-sm" onclick="openModal('uploadModal')">\${I.upload}上传</button>
+    <button class="btn btn-primary btn-sm" onclick="openModal('noteModal')">📝 新建记事</button>
     <div class="spacer"></div>
     <div class="view-toggle">
       <button class="\${state.viewMode==='grid'?'active':''}" onclick="setView('grid')" title="网格视图">⊞</button>
@@ -716,8 +768,9 @@ function renderContent(){
   state.files.forEach(f=>{
     const ext=f.name.includes('.')?f.name.split('.').pop().toLowerCase():'';
     const icon=fileIconMap[ext]||I.file,size=formatSize(f.size),date=f.lastModified?new Date(f.lastModified).toLocaleDateString():'';
-    const canPreview=previewableExts[ext]?1:0;
-    const clickHandler=canPreview?\`openPreview('\${state.currentBucket}','\${f.key}','\${ext}')\`:'';
+    const isNote=ext==='note'||ext==='snote';
+    const canPreview=(previewableExts[ext]||isNote)?1:0;
+    const clickHandler=canPreview?(isNote?\`openNote('\${state.currentBucket}','\${f.key}','\${ext}')\`:\`openPreview('\${state.currentBucket}','\${f.key}','\${ext}')\`):'';
 
     if(state.viewMode==='list'){
       rn++;h+=\`<div class="file-row"><span class="file-num">\${rn}</span><span class="file-icon">\${icon}</span>
@@ -813,6 +866,33 @@ async function createFolder(){
   try{
     await api('/api/folder',{method:'POST',body:JSON.stringify({bucket:state.currentBucket,prefix:state.currentPrefix+name})});
     toast(\`📁 文件夹 "\${name}" 已创建\`,'success');closeModal('folderModal');inp.value='';loadFiles();
+  }catch(e){toast(\`❌ 创建失败: \${e.message}\`,'error')}
+}
+
+async function createBucket(){
+  const inp=document.getElementById('bucketName'),name=inp.value.trim();
+  if(!name){toast('请输入存储桶名称','error');return}
+  if(state.buckets.some(b=>b.name===name)){toast('存储桶已存在','error');return}
+  try{
+    await api('/api/bucket',{method:'POST',body:JSON.stringify({name})});
+    toast(\`🪣 存储桶 "\${name}" 已创建\`,'success');closeModal('bucketModal');inp.value='';
+    await loadBuckets();selectBucket(name);
+  }catch(e){toast(\`❌ 创建失败: \${e.message}\`,'error')}
+}
+
+async function createNote(){
+  const nameInp=document.getElementById('noteName'),name=nameInp.value.trim();
+  const content=document.getElementById('noteContent').value;
+  const isProtected=document.getElementById('noteProtected').checked;
+  if(!name){toast('请输入记事名称','error');return}
+  if(!content.trim()){toast('请输入记事内容','error');return}
+  const ext=isProtected?'.snote':'.note';
+  const key=state.currentPrefix+name+ext;
+  try{
+    await api('/api/note',{method:'POST',body:JSON.stringify({bucket:state.currentBucket,key,content,protected:isProtected})});
+    toast(\`📝 记事 "\${name}" 已创建\`,'success');closeModal('noteModal');
+    nameInp.value='';document.getElementById('noteContent').value='';
+    document.getElementById('noteProtected').checked=false;loadFiles();
   }catch(e){toast(\`❌ 创建失败: \${e.message}\`,'error')}
 }
 
@@ -924,6 +1004,46 @@ function escapeHtml(s){
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
 }
 
+let noteState={};
+async function openNote(bucket,key,ext){
+  const modal=document.getElementById('previewModal'),body=document.getElementById('previewBody');
+  const nameEl=document.getElementById('previewName'),infoEl=document.getElementById('previewInfo');
+  const dlBtn=document.getElementById('previewDownloadBtn');
+  const name=decodeURIComponent(key).split('/').pop()||key;
+  noteState={bucket,key,ext};previewState={bucket,key};
+  nameEl.textContent=name;
+  dlBtn.style.display=ext==='snote'?'none':'';
+  if(ext==='snote'){
+    infoEl.textContent='🔐 需要密码';
+    body.innerHTML='<div style="padding:30px;text-align:center"><div style="margin-bottom:16px;font-size:14px;color:var(--text-secondary)">🔒 此记事需要密码打开</div><input type="password" id="notePwdInput" placeholder="输入密码" autofocus style="width:220px;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;text-align:center" onkeydown="if(event.key===\\'Enter\\')verifyNotePassword()"><div style="margin-top:12px"><button class="btn btn-primary" onclick="verifyNotePassword()">确认</button></div></div>';
+    modal.classList.add('open');
+    setTimeout(()=>document.getElementById('notePwdInput').focus(),100);
+  }else{
+    infoEl.textContent='📝 记事';
+    body.innerHTML='<div style="padding:40px;color:var(--text-muted);text-align:center"><div class="spinner"></div><div style="margin-top:12px">加载中...</div></div>';
+    modal.classList.add('open');
+    await loadNoteContent();
+  }
+}
+async function loadNoteContent(password){
+  const p=new URLSearchParams({bucket:noteState.bucket,key:noteState.key});
+  if(password)p.set('password',password);
+  try{
+    const d=await api(\`/api/note?\${p}\`);
+    const body=document.getElementById('previewBody'),infoEl=document.getElementById('previewInfo');
+    body.innerHTML=\`<pre>\${escapeHtml(d.content)}</pre>\`;
+    infoEl.textContent=\`📝 记事 · \${formatSize(d.content.length)} (\${d.content.split('\\n').length} 行)\`;
+  }catch(e){
+    toast(\`❌ \${e.message}\`,'error');
+    if(noteState.ext==='snote'){const pi=document.getElementById('notePwdInput');if(pi)pi.value=''}
+  }
+}
+async function verifyNotePassword(){
+  const pwd=document.getElementById('notePwdInput').value;
+  if(!pwd){toast('请输入密码','error');return}
+  await loadNoteContent(pwd);
+}
+
 loadBuckets();
 </script>
 </body>
@@ -965,6 +1085,18 @@ export default {
         return jsonResponse({ buckets }, 200, origin);
       }
 
+      // POST /api/bucket - 新建存储桶
+      if (path === '/api/bucket' && method === 'POST') {
+        const body = await request.json();
+        const { name } = body;
+        if (!name) return errorResponse('缺少 name 参数', 400, origin);
+        if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(name)) {
+          return errorResponse('存储桶名称无效（3-63 字符，仅小写字母、数字、连字符，须以字母或数字开头和结尾）', 400, origin);
+        }
+        await s3.createBucket(name);
+        return jsonResponse({ success: true }, 200, origin);
+      }
+
       // GET /api/files - 列出存储桶中的文件和文件夹
       if (path === '/api/files' && method === 'GET') {
         const bucket = url.searchParams.get('bucket');
@@ -1004,11 +1136,28 @@ export default {
         return jsonResponse({ success: true, size: file.size }, 200, origin);
       }
 
+      // POST /api/note - 创建记事
+      if (path === '/api/note' && method === 'POST') {
+        const body = await request.json();
+        const { bucket, key, content, protected: isProtected } = body;
+        if (!bucket || !key) return errorResponse('缺少 bucket 或 key', 400, origin);
+        if (content === undefined || content === null) return errorResponse('缺少 content', 400, origin);
+        if (content.length > 1024 * 1024) return errorResponse('记事内容过大（限制 1MB）', 400, origin);
+        if (isProtected && !env.NOTE_PASSWORD) {
+          return errorResponse('未配置记事密码，请设置 NOTE_PASSWORD 环境变量', 400, origin);
+        }
+        await s3.uploadFile(bucket, key, content, 'text/plain');
+        return jsonResponse({ success: true }, 200, origin);
+      }
+
       // GET /api/download - 下载文件
       if (path === '/api/download' && method === 'GET') {
         const bucket = url.searchParams.get('bucket');
         const key = url.searchParams.get('key');
         if (!bucket || !key) return errorResponse('缺少 bucket 或 key 参数', 400, origin);
+        if (key.endsWith('.snote')) {
+          return errorResponse('此记事需要密码访问，请通过记事查看功能打开', 403, origin);
+        }
 
         const response = await s3.downloadFile(bucket, key);
         const fileName = key.split('/').pop() || 'download';
@@ -1022,6 +1171,22 @@ export default {
           status: response.status,
           headers: responseHeaders,
         });
+      }
+
+      // GET /api/note - 查看记事
+      if (path === '/api/note' && method === 'GET') {
+        const bucket = url.searchParams.get('bucket');
+        const key = url.searchParams.get('key');
+        const password = url.searchParams.get('password');
+        if (!bucket || !key) return errorResponse('缺少 bucket 或 key', 400, origin);
+        const isProtected = key.endsWith('.snote');
+        if (isProtected) {
+          if (!env.NOTE_PASSWORD) return errorResponse('未配置记事密码', 500, origin);
+          if (!password || password !== env.NOTE_PASSWORD) return errorResponse('密码错误', 403, origin);
+        }
+        const response = await s3.downloadFile(bucket, key);
+        const text = await response.text();
+        return jsonResponse({ content: text, protected: isProtected }, 200, origin);
       }
 
       // DELETE /api/file - 删除文件

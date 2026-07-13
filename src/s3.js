@@ -147,6 +147,24 @@ export function createS3Client(env) {
     },
 
     /**
+     * 创建存储桶
+     */
+    async createBucket(name) {
+      const response = await signedFetch({
+        method: 'PUT',
+        endpoint,
+        bucket: name,
+        accessKeyId,
+        secretAccessKey,
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(await extractError(response, text));
+      }
+      return { success: true };
+    },
+
+    /**
      * 列出存储桶中的对象（支持前缀和分隔符）
      */
     async listObjects(bucket, { prefix = '', delimiter = '/', maxKeys = 1000 } = {}) {
